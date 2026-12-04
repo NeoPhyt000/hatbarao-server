@@ -35,6 +35,10 @@ const db = client.db("hatbarao");
 const eventsCollection = db.collection("events");
 const joinedCollection = db.collection("joinedEvents");
 
+joinedCollection
+  .createIndex({ eventId: 1, userEmail: 1 }, { unique: true })
+  .catch((error) => console.error("Index error:", error.message));
+
 client
   .db("admin")
   .command({ ping: 1 })
@@ -108,6 +112,34 @@ app.get("/events/:id", async (req, res) => {
   );
   if (!event) return res.status(404).json({ message: "Event not found" });
   res.json(event);
+});
+
+
+app.post("/joined-events/:eventId", verifyToken, async (req, res) => {
+  const { eventId } = req.params;
+  if (!ObjectId.isValid(eventId)) return res.status(404).json({ message: "Event not found" });
+
+  const event = await eventsCollection.findOne({ _id: new ObjectId(eventId) });
+  if (!event) return res.status(404).json({ message: "Event not found" });
+  if (event.eventDate < getToday()) {
+    return res.status(400).json({ message: "This event has already passed" });
+  }
+
+  try {
+    await joinedCollection.insertOne({
+      eventId: event._id,
+      eventTitle: event.title,
+      userEmail: req.user.email,
+      userName: req.user.name,
+      joinedAt: new Date(),
+    });
+    res.status(201).json({ joined: true });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "You already joined this event" });
+    }
+    throw error;
+  }
 });
 
 app.get("/", (req, res) => {
