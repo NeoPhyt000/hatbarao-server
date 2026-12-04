@@ -223,6 +223,16 @@ app.get("/", (req, res) => {
   res.send("HatBarao server is running");
 });
 
+
+app.use((req, res) => {
+  res.status(404).json({ message: "Route not found" });
+});
+
+app.use((error, req, res, next) => {
+  console.error(error);
+  res.status(error.status || 500).json({ message: "Something went wrong" });
+});
+
 app.listen(port, () => {
   console.log(`Server is running on port ${port}`);
 });
