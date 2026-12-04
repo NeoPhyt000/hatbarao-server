@@ -35,15 +35,25 @@ const db = client.db("hatbarao");
 const eventsCollection = db.collection("events");
 const joinedCollection = db.collection("joinedEvents");
 
-joinedCollection
-  .createIndex({ eventId: 1, userEmail: 1 }, { unique: true })
-  .catch((error) => console.error("Index error:", error.message));
+let dbReady;
 
-client
-  .db("admin")
-  .command({ ping: 1 })
-  .then(() => console.log("MongoDB connected"))
-  .catch((error) => console.error("MongoDB error:", error.message));
+const connectDB = () => {
+  dbReady ??= client
+    .connect()
+    .then(() => joinedCollection.createIndex({ eventId: 1, userEmail: 1 }, { unique: true }))
+    .then(() => console.log("MongoDB connected"))
+    .catch((error) => {
+      dbReady = undefined;
+      throw error;
+    });
+  return dbReady;
+};
+
+app.use(async (req, res, next) => {
+  if (req.path === "/") return next();
+  await connectDB();
+  next();
+});
 
 
 const eventTypes = ["Cleanup", "Plantation", "Donation", "Medical Camp", "Education", "Blood Donation"];
