@@ -1,7 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import { MongoClient } from "mongodb";
+import { MongoClient, ObjectId } from "mongodb";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
 const app = express();
@@ -96,6 +96,18 @@ app.get("/events", async (req, res) => {
     .sort({ eventDate: 1 })
     .toArray();
   res.json(events);
+});
+
+app.get("/events/:id", async (req, res) => {
+  const { id } = req.params;
+  if (!ObjectId.isValid(id)) return res.status(404).json({ message: "Event not found" });
+
+  const event = await eventsCollection.findOne(
+    { _id: new ObjectId(id) },
+    { projection: { creatorEmail: 0 } }
+  );
+  if (!event) return res.status(404).json({ message: "Event not found" });
+  res.json(event);
 });
 
 app.get("/", (req, res) => {
