@@ -83,6 +83,17 @@ app.post("/events", verifyToken, async (req, res) => {
   res.status(201).json(result);
 });
 
+
+app.get("/recent-events", async (req, res) => {
+  const events = await eventsCollection
+    .find({ eventDate: { $gte: getToday() } }, { projection: { creatorEmail: 0 } })
+    .sort({ eventDate: 1 })
+    .limit(6)
+    .toArray();
+  res.json(events);
+});
+
+
 app.get("/events", async (req, res) => {
   const { search, type } = req.query;
   const query = { eventDate: { $gte: getToday() } };
