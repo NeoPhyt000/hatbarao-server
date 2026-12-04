@@ -41,6 +41,44 @@ client
   .then(() => console.log("MongoDB connected"))
   .catch((error) => console.error("MongoDB error:", error.message));
 
+
+const eventTypes = ["Cleanup", "Plantation", "Donation", "Medical Camp", "Education", "Blood Donation"];
+
+const getToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+
+const validateEvent = (body) => {
+  const fields = ["title", "description", "eventType", "thumbnail", "location", "eventDate"];
+  const event = {};
+  for (const field of fields) {
+    if (typeof body[field] !== "string" || !body[field].trim()) {
+      return { error: `${field} is required` };
+    }
+    event[field] = body[field].trim();
+  }
+  if (!eventTypes.includes(event.eventType)) return { error: "Invalid event type" };
+  if (!/^https?:\/\//.test(event.thumbnail)) return { error: "Invalid image URL" };
+
+  const date = new Date(`${event.eventDate}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || !date.toISOString().startsWith(`${event.eventDate}T`)) {
+    return { error: "Invalid date" };
+  }
+  if (event.eventDate <= getToday()) return { error: "Event date must be in the future" };
+  return { event };
+};
+
+app.post("/events", verifyToken, async (req, res) => {
+  const { error, event } = validateEvent(req.body || {});
+  if (error) return res.status(400).json({ message: error });
+
+  const result = await eventsCollection.insertOne({
+    ...event,
+    creatorEmail: req.user.email,
+    creatorName: req.user.name,
+    createdAt: new Date(),
+  });
+  res.status(201).json(result);
+});
+
 app.get("/", (req, res) => {
   res.send("HatBarao server is running");
 });
