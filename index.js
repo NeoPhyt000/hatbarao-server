@@ -142,6 +142,32 @@ app.post("/joined-events/:eventId", verifyToken, async (req, res) => {
   }
 });
 
+
+app.get("/joined-events/:eventId", verifyToken, async (req, res) => {
+  const { eventId } = req.params;
+  if (!ObjectId.isValid(eventId)) return res.json({ joined: false });
+
+  const record = await joinedCollection.findOne({
+    eventId: new ObjectId(eventId),
+    userEmail: req.user.email,
+  });
+  res.json({ joined: Boolean(record) });
+});
+
+app.get("/joined-events", verifyToken, async (req, res) => {
+  const events = await joinedCollection
+    .aggregate([
+      { $match: { userEmail: req.user.email } },
+      { $lookup: { from: "events", localField: "eventId", foreignField: "_id", as: "event" } },
+      { $unwind: "$event" },
+      { $replaceRoot: { newRoot: "$event" } },
+      { $sort: { eventDate: 1 } },
+      { $project: { creatorEmail: 0 } },
+    ])
+    .toArray();
+  res.json(events);
+});
+
 app.get("/", (req, res) => {
   res.send("HatBarao server is running");
 });
