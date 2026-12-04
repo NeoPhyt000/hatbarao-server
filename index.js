@@ -168,6 +168,18 @@ app.get("/joined-events", verifyToken, async (req, res) => {
   res.json(events);
 });
 
+
+app.get("/my-events", verifyToken, async (req, res) => {
+  const events = await eventsCollection
+    .find({ creatorEmail: req.user.email })
+    .sort({ eventDate: 1 })
+    .toArray();
+  res.json(events);
+});
+
+
+
+
 app.get("/", (req, res) => {
   res.send("HatBarao server is running");
 });
