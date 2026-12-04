@@ -117,10 +117,7 @@ app.get("/events/:id", async (req, res) => {
   const { id } = req.params;
   if (!ObjectId.isValid(id)) return res.status(404).json({ message: "Event not found" });
 
-  const event = await eventsCollection.findOne(
-    { _id: new ObjectId(id) },
-    { projection: { creatorEmail: 0 } }
-  );
+    const event = await eventsCollection.findOne({ _id: new ObjectId(id) });
   if (!event) return res.status(404).json({ message: "Event not found" });
   res.json(event);
 });
