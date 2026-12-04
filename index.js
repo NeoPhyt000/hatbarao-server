@@ -178,6 +178,34 @@ app.get("/my-events", verifyToken, async (req, res) => {
 });
 
 
+app.patch("/events/:id", verifyToken, async (req, res) => {
+  const { id } = req.params;
+  if (!ObjectId.isValid(id)) return res.status(404).json({ message: "Event not found" });
+
+  const { error, event } = validateEvent(req.body || {});
+  if (error) return res.status(400).json({ message: error });
+
+  const result = await eventsCollection.updateOne(
+    { _id: new ObjectId(id), creatorEmail: req.user.email },
+    { $set: event }
+  );
+  if (!result.matchedCount) return res.status(403).json({ message: "You cannot update this event" });
+  res.json({ updated: true });
+});
+
+app.delete("/events/:id", verifyToken, async (req, res) => {
+  const { id } = req.params;
+  if (!ObjectId.isValid(id)) return res.status(404).json({ message: "Event not found" });
+
+  const eventId = new ObjectId(id);
+  const result = await eventsCollection.deleteOne({ _id: eventId, creatorEmail: req.user.email });
+  if (!result.deletedCount) return res.status(403).json({ message: "You cannot delete this event" });
+
+  await joinedCollection.deleteMany({ eventId });
+  res.json({ deleted: true });
+});
+
+
 
 
 app.get("/", (req, res) => {
