@@ -79,6 +79,25 @@ app.post("/events", verifyToken, async (req, res) => {
   res.status(201).json(result);
 });
 
+app.get("/events", async (req, res) => {
+  const { search, type } = req.query;
+  const query = { eventDate: { $gte: getToday() } };
+
+  if (typeof search === "string" && search.trim()) {
+    const safe = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    query.title = { $regex: safe, $options: "i" };
+  }
+  if (typeof type === "string" && eventTypes.includes(type)) {
+    query.eventType = type;
+  }
+
+  const events = await eventsCollection
+    .find(query, { projection: { creatorEmail: 0 } })
+    .sort({ eventDate: 1 })
+    .toArray();
+  res.json(events);
+});
+
 app.get("/", (req, res) => {
   res.send("HatBarao server is running");
 });
