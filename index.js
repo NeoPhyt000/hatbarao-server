@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 import { MongoClient, ObjectId } from "mongodb";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { attachDatabasePool } from "@vercel/functions";
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -31,17 +32,16 @@ const verifyToken = async (req, res, next) => {
 };
 
 const client = new MongoClient(process.env.MONGODB_URI);
+attachDatabasePool(client);
 const db = client.db("hatbarao");
 const eventsCollection = db.collection("events");
 const joinedCollection = db.collection("joinedEvents");
 
 let dbReady;
-
 const connectDB = () => {
   dbReady ??= client
     .connect()
     .then(() => joinedCollection.createIndex({ eventId: 1, userEmail: 1 }, { unique: true }))
-    .then(() => console.log("MongoDB connected"))
     .catch((error) => {
       dbReady = undefined;
       throw error;
